@@ -323,7 +323,7 @@ class WanAttnProcessor:
     def __call__(self, attn, hidden_states, encoder_hidden_states=None,
                  attention_mask=None, rotary_emb=None):
         encoder_hidden_states_img = None
-        if attn.add_k_proj is not None:
+        if attn.added_kv_proj_dim is not None:
             image_context_length = encoder_hidden_states.shape[1] - 512
             encoder_hidden_states_img = encoder_hidden_states[:, :image_context_length]
             encoder_hidden_states = encoder_hidden_states[:, image_context_length:]
@@ -363,6 +363,34 @@ class WanAttnProcessor:
         return hidden_states
 
 
+def _projection_linear(weight, bias, source):
+    """Wrap existing storage without allocating or initializing another weight."""
+    out_features, in_features = weight.shape
+    layer = nn.Linear(in_features, out_features, device="meta")
+    layer.weight = nn.Parameter(weight, requires_grad=source.weight.requires_grad)
+    layer.bias = nn.Parameter(bias, requires_grad=source.bias.requires_grad)
+    return layer.train(source.training)
+
+
+def _export_projections(module, state, prefix, metadata):
+    # Keep the original Diffusers checkpoint keys, using views into the packed tensors.
+    if module.fused_projections:
+        for name, parts in module._projection_groups():
+            for suffix in (".weight", ".bias"):
+                tensor = state.pop(prefix + name + suffix)
+                for part, view in zip(parts, tensor.chunk(len(parts))):
+                    state[prefix + part + suffix] = view
+
+
+def _import_projections(module, state, prefix, *args):
+    if module.fused_projections:
+        for name, parts in module._projection_groups():
+            for suffix in (".weight", ".bias"):
+                keys = [prefix + part + suffix for part in parts]
+                if all(key in state for key in keys):
+                    state[prefix + name + suffix] = torch.cat([state.pop(key) for key in keys])
+
+
 class WanAttention(torch.nn.Module, AttentionModuleMixin):
     _default_processor_cls = WanAttnProcessor
     _available_processors = [WanAttnProcessor]
@@ -396,40 +424,56 @@ class WanAttention(torch.nn.Module, AttentionModuleMixin):
         self.fused_projections = False
         self.set_processor(processor)
 
+        self.register_state_dict_post_hook(_export_projections)
+        self.register_load_state_dict_pre_hook(_import_projections)
+
+    def _projection_groups(self):
+        if self.is_cross_attention:
+            yield "to_kv", ("to_k", "to_v")
+        else:
+            yield "to_qkv", ("to_q", "to_k", "to_v")
+        if self.added_kv_proj_dim is not None:
+            yield "to_added_kv", ("add_k_proj", "add_v_proj")
+
+    @torch.no_grad()
     def fuse_projections(self):
+        """Pack each group once for inference. Cross-attention keeps a separate query."""
         if self.fused_projections:
             return
 
-        if self.cross_attention_dim_head is None:
-            w = torch.cat([self.to_q.weight.data, self.to_k.weight.data, self.to_v.weight.data])
-            b = torch.cat([self.to_q.bias.data, self.to_k.bias.data, self.to_v.bias.data])
-            out_f, in_f = w.shape
-            with torch.device("meta"):
-                self.to_qkv = nn.Linear(in_f, out_f, bias=True)
-            self.to_qkv.load_state_dict({"weight": w, "bias": b}, strict=True, assign=True)
-        else:
-            w = torch.cat([self.to_k.weight.data, self.to_v.weight.data])
-            b = torch.cat([self.to_k.bias.data, self.to_v.bias.data])
-            out_f, in_f = w.shape
-            with torch.device("meta"):
-                self.to_kv = nn.Linear(in_f, out_f, bias=True)
-            self.to_kv.load_state_dict({"weight": w, "bias": b}, strict=True, assign=True)
+        packed = {}
+        for name, parts in self._projection_groups():
+            layers = [getattr(self, part) for part in parts]
+            # A single linear cannot represent adapter layers or mixed trainability.
+            if any(type(layer) is not nn.Linear for layer in layers):
+                return
+            if any(len({getattr(layer, key).requires_grad for layer in layers}) > 1
+                   for key in ("weight", "bias")):
+                return
+            packed[name] = _projection_linear(
+                torch.cat([layer.weight for layer in layers]),
+                torch.cat([layer.bias for layer in layers]),
+                layers[0],
+            )
 
-        if self.added_kv_proj_dim is not None:
-            w = torch.cat([self.add_k_proj.weight.data, self.add_v_proj.weight.data])
-            b = torch.cat([self.add_k_proj.bias.data, self.add_v_proj.bias.data])
-            out_f, in_f = w.shape
-            with torch.device("meta"):
-                self.to_added_kv = nn.Linear(in_f, out_f, bias=True)
-            self.to_added_kv.load_state_dict({"weight": w, "bias": b}, strict=True, assign=True)
-
+        for name, parts in self._projection_groups():
+            setattr(self, name, packed[name])
+            for part in parts:
+                delattr(self, part)
         self.fused_projections = True
 
     @torch.no_grad()
     def unfuse_projections(self):
-        for attr in ("to_qkv", "to_kv", "to_added_kv"):
-            if hasattr(self, attr):
-                delattr(self, attr)
+        if not self.fused_projections:
+            return
+
+        for name, parts in self._projection_groups():
+            layer = getattr(self, name)
+            weights = layer.weight.chunk(len(parts))
+            biases = layer.bias.chunk(len(parts))
+            for part, weight, bias in zip(parts, weights, biases):
+                setattr(self, part, _projection_linear(weight, bias, layer))
+            delattr(self, name)
         self.fused_projections = False
 
     def forward(self, hidden_states, encoder_hidden_states=None,

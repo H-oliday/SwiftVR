@@ -1,0 +1,24 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 108 90" fill="none">
+  <title>SwiftVR sleeping blue kitten</title>
+  <defs>
+    <linearGradient id="fur" x1=".21" y1="0" x2=".78" y2="1">
+      <stop stop-color="#ddefff"/><stop offset=".46" stop-color="#b7dfff"/><stop offset="1" stop-color="#89c6f5"/>
+    </linearGradient>
+    <linearGradient id="bib" x2="0" y2="1">
+      <stop stop-color="#fff"/><stop offset="1" stop-color="#d3eaff"/>
+    </linearGradient>
+  </defs>
+  <ellipse cx="54" cy="80" rx="51" ry="7" fill="#d6eaff"/>
+  <g stroke="#39658b" stroke-width="3.7" stroke-linejoin="round" stroke-linecap="round">
+    <path fill="url(#fur)" d="M12 43Q8 20 15 6Q19 2 40 19Q48 16 57 17L61 13L62 18L69 19Q90 3 94 8Q100 23 95 43C110 67 83 77 54 77S-2 66 12 43Z"/>
+    <path fill="#f3bdd0" stroke="none" d="M18 32Q16 22 19 14L33 23Q25 25 18 32M90 32Q92 23 89 15L75 23Q84 26 90 32"/>
+    <path fill="#659ed0" stroke="none" d="M37 22L44 20Q46 40 37 22M48 19Q54 18 60 19Q54 47 48 19M64 20L71 22Q62 40 64 20M12 45Q40 49 10 52M96 45Q68 49 98 52"/>
+    <path fill="url(#bib)" stroke="none" d="M21 60Q43 59 49 43Q54 35 59 43Q65 59 87 60Q78 74 54 75T21 60Z"/>
+    <path d="M25 45Q33 53 42 45M66 45Q75 53 83 45" stroke-width="4.4"/>
+    <path d="M49 54Q54 52 59 54L54 59Z" fill="#39658b" stroke-width="2.2"/>
+    <path d="M54 59Q51 65 46 61M54 59Q57 65 62 61" stroke-width="2.8"/>
+    <path d="M23 56L4 53M23 60L5 64M85 56L104 53M85 60L103 64" stroke-width="2.5"/>
+    <path fill="url(#bib)" d="M18 74C19 61 44 60 46 74Q47 82 33 82T18 74ZM62 74C64 60 89 61 90 74Q91 82 76 82T62 74Z"/>
+    <path d="M27 80L28 76M36 80V76M72 80V76M81 80L80 76" stroke-width="2.5"/>
+  </g>
+</svg>

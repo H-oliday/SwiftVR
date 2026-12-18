@@ -96,15 +96,16 @@ class SwiftVRPipeline:
             self.dtype = _as_dtype(dtype)
 
         self.reae.to(self.device, self.dtype).eval()
-        self.transformer.to(self.device, self.dtype).eval()
 
         enable_max_fps_runtime(allow_tf32=True)
+        # Pack on the loading device before transferring the model to the GPU.
         if not self._prepared and hasattr(self.transformer, "prepare_for_inference"):
             self.transformer.prepare_for_inference(
                 attention_backend=attention_backend,
                 use_torch_compile=torch_compile,
                 compile_mode="default")
             self._prepared = True
+        self.transformer.to(self.device, self.dtype).eval()
         return self
 
     # ------------------------------------------------------------------ #

@@ -1,19 +1,29 @@
-<h1 align="center">SwiftVR: Real-Time One-Step Generative Video Restoration</h1>
+<p align="center">
+  <a href="https://h-oliday.github.io/SwiftVR/">
+    <picture>
+      <source media="(prefers-color-scheme: dark)" srcset="assets/swiftvr-dark.png">
+      <img src="assets/swiftvr.png" width="410" alt="ICLR 2027 SwiftVR">
+    </picture>
+  </a>
+</p>
 
-<p align="center"><img src="assets/teaser.avif" width="100%" alt="SwiftVR teaser"></p>
+<h1 align="center">Real-Time One-Step Generative Video Restoration</h1>
 
-> **SwiftVR** is the first generative video restoration model to reach **real-time 1080p streaming on a consumer-grade GPU** (≈26 FPS on a single RTX 5090), sustains **31 FPS at QHD (2560×1440)** and **14 FPS at 4K (3840×2160)** on a single H100, and streams at resolutions where every compared diffusion-based VR baseline runs out of memory.
-
-<p>
+<p align="center">
   <a href="https://arxiv.org/abs/2606.09516"><img src="https://img.shields.io/badge/arXiv-2606.09516-b31b1b.svg?style=flat-square" alt="arXiv"></a>
   <a href="https://h-oliday.github.io/SwiftVR"><img src="https://img.shields.io/badge/Project-Page-1f8acb.svg?style=flat-square" alt="Project Page"></a>
   <a href="https://huggingface.co/H-oliday/SwiftVR"><img src="https://img.shields.io/badge/%F0%9F%A4%97%20HuggingFace-Model-ffce00.svg?style=flat-square" alt="HuggingFace"></a>
   <a href="https://github.com/H-oliday/SwiftVR/blob/main/LICENSE"><img src="https://img.shields.io/badge/License-Apache%202.0-green.svg?style=flat-square" alt="License"></a>
 </p>
 
+<p align="center"><img src="assets/teaser.avif" width="100%" alt="SwiftVR teaser"></p>
+
+> **SwiftVR** is the first generative video restoration model to reach **real-time 1080p streaming on a consumer-grade GPU** (≈26 FPS on a single RTX 5090), sustains **31 FPS at QHD (2560×1440)** and **14 FPS at 4K (3840×2160)** on a single H100, and streams at resolutions where every compared diffusion-based VR baseline runs out of memory.
+
 ## Updates
 
-* [2026/06] Release the inference code and pretrained weights 🎉
+* [2026/12] SwiftVR has been accepted at **[ICLR 2027](https://arxiv.org/abs/2606.09516)**! 🥰
+* [2026/06] We released the inference code and [pretrained weights](https://huggingface.co/H-oliday/SwiftVR). 🎉
 
 ## Community Works
 
@@ -23,7 +33,7 @@
 
 * **Mask-free shifted-window self-attention (MFSWA).** Each spatial window is **pre-gathered into a dense tensor**, so every attention call reduces to a single standard scaled-dot-product (SDPA) call — *no attention mask, cyclic shift, or padding ever enters the graph*. This gives a **1.62× throughput gain over its full-attention teacher** at essentially identical quality, with **no dedicated sparse kernel**.
 * **Restoration-aware Autoencoder (ReAE).** A lightweight encoder–decoder jointly fine-tuned with the DiT in pixel space removes the heavy-3D-VAE / tiled-decoding bottleneck.
-* **Causal chunk-wise streaming.** A minimal causal protocol (no rolling KV cache, no overlapped DiT inference) bounds the temporal axis, confining the residual (\mathcal{O}(N^2)) cost to the spatial axes.
+* **Causal chunk-wise streaming.** Processing fixed-length chunks bounds the temporal dimension. For a chunk of $N$ tokens, full attention costs $\mathcal{O}(N^2)$. MFSWA keeps the spatial window size fixed, so attention cost grows linearly with the number of spatial tokens. The default streaming mode uses no rolling KV cache or overlapping DiT inference.
 
 
 ## 📊 Results
@@ -35,7 +45,7 @@ Single H100, causal streaming, 24 frames.
 | Metric | DOVE (tile) | SeedVR2-3B (tile)| FlashVSR-Tiny | **SwiftVR (Ours)** |
 |---|:---:|:---:|:---:|:---:|
 | Avg. Time (s) ↓ | 27.615 | 17.320 | 2.493 | 0.766 |
-| FPS ↑ | 0.85 | 1.39 | 9.61 | 31.32 |
+| FPS ↑ | 0.87 | 1.39 | 9.61 | 31.32 |
 | Peak Mem. (GB) ↓ | 59.24 | 35.35 | 34.35 | 38.01 |
 
 > At **3840×2160**, every compared diffusion-based VR baseline **OOMs** on a single H100; SwiftVR sustains **14 FPS**.
@@ -163,6 +173,19 @@ SwiftVR/
         ├── chunk.py              # fixed-size causal chunk protocol
         ├── tae.py                # streaming autoencoder with causal boundary state
         └── dit.py                # one-step streaming DiT with fixed timestep and RoPE offsets
+```
+
+## Citation
+
+```bibtex
+@inproceedings{yan2027swiftvr,
+  title     = {{SwiftVR}: Real-Time One-Step Generative Video Restoration},
+  author    = {Yan, Jiaqi and Chen, Xiangyu and Zhong, Xinlin and Huang, Haibin
+               and Liu, Jie and Zhou, Jiantao and Li, Xuelong},
+  booktitle = {International Conference on Learning Representations},
+  year      = {2027},
+  url       = {https://arxiv.org/abs/2606.09516}
+}
 ```
 
 ## 🙏 Acknowledgements
