@@ -23,7 +23,7 @@
 ## Updates
 
 * [2026/12] SwiftVR has been accepted at **[ICLR 2027](https://arxiv.org/abs/2606.09516)**! 🥰
-* [2026/11] If you're interested in real-time video restoration, we recommend to check out **[SuperVSR](https://github.com/chxy95/SuperVSR)** ([Live Demo](https://chxy95.github.io/SuperVSR/)). ✨
+* [2026/11] If you're interested in real-time video restoration, recommend to check out **[SuperVSR](https://github.com/chxy95/SuperVSR)**.✨
 * [2026/06] We released the inference code and [pretrained weights](https://huggingface.co/H-oliday/SwiftVR). 🎉
 
 ## Community & Related Works
