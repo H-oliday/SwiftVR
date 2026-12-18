@@ -23,11 +23,13 @@
 ## Updates
 
 * [2026/12] SwiftVR has been accepted at **[ICLR 2027](https://arxiv.org/abs/2606.09516)**! 🥰
+* [2026/11] If you're interested in real-time video restoration, we recommend to check out **[SuperVSR](https://github.com/chxy95/SuperVSR)** ([Live Demo](https://chxy95.github.io/SuperVSR/)). ✨
 * [2026/06] We released the inference code and [pretrained weights](https://huggingface.co/H-oliday/SwiftVR). 🎉
 
-## Community Works
+## Community & Related Works
 
 * [LightX2V](https://github.com/ModelTC/LightX2V) brings **faster inference and lower GPU memory usage** to SwiftVR (**1.91× speedup and 65.71% lower peak GPU memory per request** on a single H100). It also supports **multi-GPU acceleration**. Ready-to-use scripts cover image and video super-resolution, offline inference, and API serving. **[Get started with LightX2V →](https://github.com/ModelTC/LightX2V/tree/main/scripts/swiftvr)**
+* Interested in real-time video restoration? Also check out **[SuperVSR](https://github.com/chxy95/SuperVSR)** — a standalone real-time video restoration demo. **[Live Demo →](https://chxy95.github.io/SuperVSR/)**
 
 ## ✨ Highlights
 
